@@ -4,6 +4,7 @@ Test script for HackRx 6.0 API
 """
 
 import requests
+import os
 import json
 import time
 from typing import Dict, Any
@@ -38,7 +39,7 @@ def test_main_endpoint(base_url: str = "http://localhost:8000") -> bool:
     }
     
     headers = {
-        "Authorization": "Bearer 667efb9a18a1e0cb1dbc77a25fddc98c12849e980fc25cc9dea06eca61b1f4c8",
+        "Authorization": f"Bearer {os.environ['API_TOKEN']}",
         "Content-Type": "application/json"
     }
     

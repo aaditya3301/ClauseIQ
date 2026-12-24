@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional
 import os
+import hmac
 import requests
 import json
 import logging
@@ -56,10 +57,11 @@ async def verify_token(authorization: str = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Invalid authorization header")
     
-    token = authorization.replace("Bearer ", "")
-    expected_token = "667efb9a18a1e0cb1dbc77a25fddc98c12849e980fc25cc9dea06eca61b1f4c8"
-    
-    if token != expected_token:
+    token = authorization[7:]
+    expected_token = settings.api_token
+    if not expected_token:
+        raise HTTPException(status_code=503, detail="Authentication is not configured")
+    if not hmac.compare_digest(token.encode("utf-8"), expected_token.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Invalid token")
     
     return token

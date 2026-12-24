@@ -4,6 +4,7 @@ Quick test script for HackRx 6.0 API
 """
 
 import requests
+import os
 import json
 import sys
 
@@ -30,7 +31,7 @@ def test_api(base_url="http://127.0.0.1:8001"):
     print("\n2. Testing main endpoint...")
     
     headers = {
-        "Authorization": "Bearer 667efb9a18a1e0cb1dbc77a25fddc98c12849e980fc25cc9dea06eca61b1f4c8",
+        "Authorization": f"Bearer {os.environ['API_TOKEN']}",
         "Content-Type": "application/json"
     }
     

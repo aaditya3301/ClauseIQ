@@ -44,7 +44,7 @@ PINECONE_API_KEY = your_pinecone_api_key_here
 
 PINECONE_ENVIRONMENT = gcp-starter
 
-API_TOKEN = 667efb9a18a1e0cb1dbc77a25fddc98c12849e980fc25cc9dea06eca61b1f4c8
+API_TOKEN = your_generated_api_token
 ```
 
 4. **Click "Save"**
@@ -66,7 +66,7 @@ curl https://your-app-name.railway.app/health
 
 # Main endpoint
 curl -X POST "https://your-app-name.railway.app/hackrx/run" \
-  -H "Authorization: Bearer 667efb9a18a1e0cb1dbc77a25fddc98c12849e980fc25cc9dea06eca61b1f4c8" \
+  -H "Authorization: Bearer $API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "documents": "https://hackrx.blob.core.windows.net/assets/policy.pdf?sv=2023-01-03&st=2025-07-04T09%3A11%3A24Z&se=2027-07-05T09%3A11%3A00Z&sr=b&sp=r&sig=N4a9OU0w0QXO6AOIBiu4bpl7AXvEZogeT%2FjUHNO7HzQ%3D",

@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     similarity_threshold: float = 0.7
     
     # API Configuration
-    api_token: str = "667efb9a18a1e0cb1dbc77a25fddc98c12849e980fc25cc9dea06eca61b1f4c8"
+    api_token: str = os.getenv("API_TOKEN", "")
     
     # Logging
     log_level: str = "INFO"
