@@ -65,3 +65,17 @@ This is a single-user setup. Before public exposure, add HTTPS, per-user access,
 For a dedicated Ubuntu 24.04 VM with a public IPv4 address, allow TCP 80 for certificate challenges and 443 for HTTPS. Restrict SSH to Lightsail browser access. After installing the service, run `sudo bash deploy/lightsail.sh` on the fresh VM. This replaces the default nginx site. It obtains a short-lived IP certificate, schedules renewal twice daily and exposes only the UI, documentation, health and rate-limited upload route. URL retrieval stays private. This setup assumes a stable IP. After an IP change, reissue the certificate for the new IP before sharing the address.
 
 Open the Lightsail browser terminal privately. Read the generated app token with `sudo grep '^API_TOKEN=' /etc/clauseiq.env` and enter its value in the HTTPS page. Never use the Gemini key as an access token. Use sudoedit as described above for the server-side Gemini key. Check `sudo cloud-init status --long` and `sudo systemctl status clauseiq nginx` if startup fails.
+
+### Reproduce the Mumbai stack
+
+The [CloudFormation template](deploy/lightsail.json) creates one dual-stack Lightsail Ubuntu server on the 1 GB micro_3_1 plan in ap-south-1b. Its boot script checks out a pinned commit. Change that revision deliberately for future installs. Use the template only for a fresh stack. Creating an instance incurs charges. The AWS account must have permission to use Lightsail in Mumbai.
+
+```bash
+aws cloudformation create-stack --stack-name ClauseIQ --region ap-south-1 --template-body file://deploy/lightsail.json
+aws cloudformation wait stack-create-complete --stack-name ClauseIQ --region ap-south-1
+aws cloudformation describe-stacks --stack-name ClauseIQ --region ap-south-1 --query 'Stacks[0].Outputs'
+```
+
+The stack output gives the public IPv4 address. A completed stack confirms infrastructure only. Allow startup to finish and check https://PUBLIC_IP/health with normal certificate verification. If startup fails, use the Lightsail browser terminal and review /var/log/cloud-init-output.log privately. Do not enter any credentials into an HTTP page or a page with a certificate warning.
+
+Stopping and starting the instance may change its public IP. Stack deletion removes the instance, including its local configuration and data. Save any required data securely first.

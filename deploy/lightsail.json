@@ -1,0 +1,69 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "ClauseIQ single Ubuntu Lightsail server with HTTPS",
+  "Resources": {
+    "Server": {
+      "Type": "AWS::Lightsail::Instance",
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "InstanceName": "clauseiq",
+        "AvailabilityZone": "ap-south-1b",
+        "BlueprintId": "ubuntu_24_04",
+        "BundleId": "micro_3_1",
+        "Networking": {
+          "Ports": [
+            {
+              "FromPort": 22,
+              "ToPort": 22,
+              "Protocol": "tcp",
+              "CidrListAliases": [
+                "lightsail-connect"
+              ],
+              "Cidrs": [],
+              "Ipv6Cidrs": []
+            },
+            {
+              "FromPort": 80,
+              "ToPort": 80,
+              "Protocol": "tcp",
+              "Cidrs": [
+                "0.0.0.0/0"
+              ],
+              "Ipv6Cidrs": [
+                "::/0"
+              ]
+            },
+            {
+              "FromPort": 443,
+              "ToPort": 443,
+              "Protocol": "tcp",
+              "Cidrs": [
+                "0.0.0.0/0"
+              ],
+              "Ipv6Cidrs": [
+                "::/0"
+              ]
+            }
+          ]
+        },
+        "UserData": "#!/bin/bash\nset -euo pipefail\nexport DEBIAN_FRONTEND=noninteractive\napt-get -o Acquire::Retries=3 update\napt-get install -y git\ngit clone https://github.com/aaditya3301/ClauseIQ.git /opt/clauseiq-src\ncd /opt/clauseiq-src\ngit checkout --detach ab1d4fc932ffacdd3a525aaa06c5ee327608d66b\nbash deploy/install.sh\nbash deploy/lightsail.sh\n",
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "ClauseIQ"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "Address": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Server",
+          "PublicIpAddress"
+        ]
+      }
+    }
+  }
+}
