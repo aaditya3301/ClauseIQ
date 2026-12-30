@@ -78,7 +78,21 @@ class Tests(unittest.TestCase):
 
     @patch("llm_processor.call")
     def test_ai_contract(self, call):
-        call.side_effect = [{"data": [{"index": i, "embedding": [1, 0]} for i in range(2)]},
-                            {"choices": [{"message": {"content": "Thirty days."}}]}]
+        call.side_effect = [{"embeddings": [{"values": [3, 4]}] * 2},
+                            {"candidates": [{"content": {"parts": [{"text": "Thirty days."}]}}]}]
         with patch.object(config, "KEY", "test"):
             self.assertEqual(self.upload().json()["answers"], ["Thirty days."])
+
+    @patch("llm_processor.httpx.post")
+    def test_gemini_protocol(self, post):
+        post.return_value.json.side_effect = [
+            {"embeddings": [{"values": [3, 4]}] * 2},
+            {"candidates": [{"content": {"parts": [{"text": "30 days."}]}}]}]
+        with patch.object(config, "KEY", "dummy"):
+            self.assertEqual(self.upload().json()["answers"], ["30 days."])
+        first, second = post.call_args_list
+        self.assertTrue(first.args[0].endswith(":batchEmbedContents"))
+        self.assertEqual(first.kwargs["headers"]["x-goog-api-key"], "dummy")
+        self.assertEqual(len(first.kwargs["json"]["requests"]), 2)
+        self.assertTrue(second.args[0].endswith(":generateContent"))
+        self.assertNotIn("dummy", second.args[0])

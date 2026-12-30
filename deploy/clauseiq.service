@@ -9,14 +9,14 @@ Group=clauseiq
 WorkingDirectory=/opt/clauseiq/current
 EnvironmentFile=/etc/clauseiq.env
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/clauseiq/current/venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8001 --no-access-log --limit-concurrency 8
+ExecStart=/opt/clauseiq/current/venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8001 --no-access-log --limit-concurrency 4
 Restart=always
 RestartSec=4
 PrivateTmp=true
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-MemoryMax=1400M
+MemoryMax=560M
 UMask=0077
 
 [Install]

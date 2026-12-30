@@ -36,7 +36,7 @@ async function check(){
  const r=await fetch('/health');const info=await r.json();
  if(info.status!=='ready')throw Error('Service requires configuration.');
  el('mode').textContent=info.mode==='ai'?'AI answers':'Local search';
- el('notice').textContent=info.mode==='ai'?'Document text and questions are sent to OpenAI. Use only approved documents.':'Search runs on this server. Results are original excerpts ranked by matching words.';
+ el('notice').textContent=info.mode==='ai'?'Document text and questions are sent to Google Gemini. Use only approved documents.':'Search runs on this server. Results are original excerpts ranked by matching words.';
  if(mode&&mode!==info.mode){mode=info.mode;throw Error('Service mode changed. Review the privacy notice before continuing.')}
  mode=info.mode;
 }

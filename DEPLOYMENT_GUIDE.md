@@ -31,14 +31,14 @@ Read the token privately before screen sharing. Copy only the value after the eq
 
 ## 3. Optional AI mode
 
-Run `sudoedit /etc/clauseiq.env`. Preserve API_TOKEN and add OPENAI_API_KEY as a separate KEY=value line. Optionally set OPENAI_MODEL (default gpt-4.1-mini). The project must have access to the chat model and text-embedding-3-small. Do not put provider credentials in the browser or in Git.
+Run `sudoedit /etc/clauseiq.env`. Preserve API_TOKEN and add GEMINI_API_KEY as a separate KEY=value line. Optionally set GEMINI_MODEL (default gemini-3.1-flash-lite). The project must have access to the chat model and gemini-embedding-2. Do not put provider credentials in the browser or in Git.
 
 ```bash
 sudo systemctl restart clauseiq
 curl -fsS http://127.0.0.1:8001/health
 ```
 
-Confirm mode is ai and submit a short non-sensitive sample to check both provider calls. A 502 may indicate a network, model, key or quota problem. Remove OPENAI_API_KEY and restart to return to local search.
+Confirm mode is ai and submit a short non-sensitive sample to check both provider calls. A 502 may indicate a network, model, key or quota problem. Remove GEMINI_API_KEY and restart to return to local search.
 
 ## 4. Operate
 
@@ -59,3 +59,9 @@ test -d /opt/clauseiq/previous && sudo ln -sfn "$(readlink /opt/clauseiq/previou
 Keep the prior unit file if changing systemd settings. Review older release folders periodically to manage disk space. Rotate credentials with sudoedit and restart the service. Stop or terminate unused instances and review remaining storage and IP resources.
 
 This is a single-user setup. Before public exposure, add HTTPS, per-user access, rate and spending limits, isolated document processing and egress controls. Leave document downloads disabled unless you control the allowed servers. Disable request URL logging on proxies because upload URLs include the question and filename.
+
+## Lightsail with HTTPS
+
+For a dedicated Ubuntu 24.04 VM with a public IPv4 address, allow TCP 80 for certificate challenges and 443 for HTTPS. Restrict SSH to Lightsail browser access. After installing the service, run `sudo bash deploy/lightsail.sh` on the fresh VM. This replaces the default nginx site. It obtains a short-lived IP certificate, schedules renewal twice daily and exposes only the UI, documentation, health and rate-limited upload route. URL retrieval stays private. This setup assumes a stable IP. After an IP change, reissue the certificate for the new IP before sharing the address.
+
+Open the Lightsail browser terminal privately. Read the generated app token with `sudo grep '^API_TOKEN=' /etc/clauseiq.env` and enter its value in the HTTPS page. Never use the Gemini key as an access token. Use sudoedit as described above for the server-side Gemini key. Check `sudo cloud-init status --long` and `sudo systemctl status clauseiq nginx` if startup fails.

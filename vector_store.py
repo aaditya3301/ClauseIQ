@@ -22,7 +22,7 @@ def rank(chunks, questions, vectors=None):
         for i, doc in enumerate(docs):
             score = sum(weights[t] for t in query & doc) / total
             if vectors:
-                # OpenAI embeddings have unit norm.
+                # Google Gemini embeddings have unit norm.
                 similarity = sum(a*b for a, b in zip(vectors[i], vectors[len(docs)+q], strict=True))
                 score = 0.75 * max(0, similarity) + 0.25 * score
             if score > (0.18 if vectors else 0):
