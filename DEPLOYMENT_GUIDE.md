@@ -79,3 +79,14 @@ aws cloudformation describe-stacks --stack-name ClauseIQ --region ap-south-1 --q
 The stack output gives the public IPv4 address. A completed stack confirms infrastructure only. Allow startup to finish and check https://PUBLIC_IP/health with normal certificate verification. If startup fails, use the Lightsail browser terminal and review /var/log/cloud-init-output.log privately. Do not enter any credentials into an HTTP page or a page with a certificate warning.
 
 Stopping and starting the instance may change its public IP. Stack deletion removes the instance, including its local configuration and data. Save any required data securely first.
+
+### Optional DuckDNS hostname
+
+Use a hostname in your own DuckDNS account. Update only that record to the VM's current public IPv4 address. Remove any stale IPv6 address on that same record. Verify DNS before requesting a certificate. On the dedicated server, from the checked-out source, run the following with your own hostname in place of the example.
+
+```bash
+sudo bash deploy/lightsail.sh example.duckdns.org
+curl -fsS https://example.duckdns.org/health
+```
+
+The script requests a domain certificate via HTTP validation, leaves the validation route available on port 80, redirects other HTTP requests to HTTPS and schedules certificate renewal. No DuckDNS token is needed on the server. If the address changes, update the record before using the service again. Remove the DNS record before releasing the instance address.
