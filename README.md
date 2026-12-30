@@ -7,7 +7,7 @@ Search a document, ask questions and check the original passages. The browser in
 ## Choose a mode
 
 - **Local search** runs without a provider key. Word overlap weighted by document frequency ranks passages. The first result is a verbatim excerpt. No generated answers or external vector database.
-- **AI answers** requires GEMINI_API_KEY. ClauseIQ sends all document passages and questions to Google Gemini for embeddings, combines semantic similarity with keyword matches and sends the top five passages to the chat model. Each submission repeats this work and can incur API charges. Only use documents approved for this processing.
+- **AI answers** requires GEMINI_API_KEY. The default Vertex AI express mode ranks passages locally and sends the question and up to five passages to Gemini. For short documents this may include the entire text. Use GEMINI_PROVIDER=developer only with a Gemini Developer API key. That option also sends all passages for semantic embeddings. Each submission repeats this work and can incur API charges. Only use documents approved for this processing.
 
 Passages stay separate per request. There is no application database. The retrieval score measures similarity, not correctness. Review the cited source text, especially for consequential decisions. Scanned PDFs require OCR first.
 

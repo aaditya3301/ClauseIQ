@@ -44,8 +44,12 @@ def health():
 def process(data, filename, questions):
     start = time.monotonic()
     chunks = documents.extract(data, filename)
-    vectors = ai.embed([body for _, body in chunks] + questions) if config.KEY else None
+    vectors = ai.embed([body for _, body in chunks] + questions) if config.KEY and config.PROVIDER == "developer" else None
     hits = list(rank(chunks, questions, vectors))
+    if config.KEY and config.PROVIDER == "vertex" and len(chunks) <= 5:
+        for group in hits:
+            found = {loc for _, loc, _ in group}
+            group.extend((0, loc, body) for loc, body in chunks if loc not in found)
     answers = [ai.answer(q, h) for q, h in zip(questions, hits)]
     return {
         "mode": health()["mode"], "answers": answers,

@@ -15,7 +15,7 @@ headers = {"Authorization": "Bearer " + "t"*40}
 
 class Tests(unittest.TestCase):
     def setUp(self):
-        settings = patch.multiple(config, TOKEN="t"*40, KEY="", HOSTS=set())
+        settings = patch.multiple(config, PROVIDER="developer", TOKEN="t"*40, KEY="", HOSTS=set())
         settings.start()
         self.addCleanup(settings.stop)
 
@@ -96,3 +96,14 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(first.kwargs["json"]["requests"]), 2)
         self.assertTrue(second.args[0].endswith(":generateContent"))
         self.assertNotIn("dummy", second.args[0])
+
+    @patch("llm_processor.httpx.post")
+    def test_vertex(self, post):
+        post.return_value.json.return_value = {
+            "candidates": [{"content": {"parts": [{"text": "Thirty days."}]}}]}
+        with patch.multiple(config, PROVIDER="vertex", KEY="test"):
+            result = self.upload(question="When may either party exit?")
+        self.assertEqual(result.json()["answers"], ["Thirty days."])
+        post.assert_called_once()
+        self.assertTrue(post.call_args.args[0].startswith(
+            "https://aiplatform.googleapis.com/v1/publishers/google/models/"))

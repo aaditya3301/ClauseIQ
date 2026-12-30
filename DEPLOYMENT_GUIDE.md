@@ -31,14 +31,14 @@ Read the token privately before screen sharing. Copy only the value after the eq
 
 ## 3. Optional AI mode
 
-Run `sudoedit /etc/clauseiq.env`. Preserve API_TOKEN and add GEMINI_API_KEY as a separate KEY=value line. Optionally set GEMINI_MODEL (default gemini-3.1-flash-lite). The project must have access to the chat model and gemini-embedding-2. Do not put provider credentials in the browser or in Git.
+Run `sudoedit /etc/clauseiq.env`. Preserve API_TOKEN and add GEMINI_API_KEY as a separate KEY=value line. Optionally set GEMINI_MODEL (default gemini-3.1-flash-lite). Use a Vertex AI express key with access to the configured model. For the alternative Gemini Developer API set GEMINI_PROVIDER=developer and enable gemini-embedding-2 as well. Do not put provider credentials in the browser or in Git.
 
 ```bash
 sudo systemctl restart clauseiq
 curl -fsS http://127.0.0.1:8001/health
 ```
 
-Confirm mode is ai and submit a short non-sensitive sample to check both provider calls. A 502 may indicate a network, model, key or quota problem. Remove GEMINI_API_KEY and restart to return to local search.
+Confirm mode is ai and submit a short non-sensitive sample to check live generation. A 502 may indicate a network, model, key or quota problem. Remove GEMINI_API_KEY and restart to return to local search.
 
 ## 4. Operate
 

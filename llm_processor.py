@@ -8,7 +8,11 @@ import config
 
 
 def call(model, operation, **payload):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:{operation}"
+    base = {"vertex": "https://aiplatform.googleapis.com/v1/publishers/google/models/",
+            "developer": "https://generativelanguage.googleapis.com/v1beta/models/"}.get(config.PROVIDER)
+    if not base:
+        raise HTTPException(503, "Unknown Gemini provider.")
+    url = f"{base}{model}:{operation}"
     try:
         response = httpx.post(url, json=payload, headers={"x-goog-api-key": config.KEY},
                               timeout=45, follow_redirects=False)
