@@ -1,136 +1,61 @@
-# 🚀 Deployment Guide: HackRx 6.0 to Vercel via GitHub
+# ClauseIQ on one EC2 instance
 
-## 📋 **Step-by-Step Deployment Process**
+This configuration is for a private demo. A systemd service listens only on the VM's loopback interface. It starts on boot and restarts after a crash. Closing the SSH connection closes your tunnel while leaving the service running.
 
-### **Step 1: Create GitHub Repository**
+## 1. Prepare the instance
 
-1. **Go to GitHub.com** and sign in
-2. **Click "New repository"** (green button)
-3. **Repository name**: `hackrx-6.0-llm-system`
-4. **Description**: `HackRx 6.0 - LLM-Powered Intelligent Query Retrieval System`
-5. **Make it Public** (for Vercel deployment)
-6. **Don't initialize** with README (we already have one)
-7. **Click "Create repository"**
+Launch Ubuntu Server 24.04 LTS x86_64 with an SSH key pair, a reachable public IPv4 address and outbound internet for package installation. A reasonable starting point for light use is t3.small with 16 GiB of disk. Choose a region near the audience. No GPU, AWS access keys on the server or instance role is required. Review compute, disk, traffic and IPv4 costs before launch.
 
-### **Step 2: Push to GitHub**
+Allow inbound TCP 22 only from your current IP /32. Leave port 8001 closed. Require IMDSv2. Keep your private key on your computer. See [AWS SSH instructions](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-linux-inst-ssh.html).
 
-Run these commands in your terminal:
+## 2. Connect from your laptop
+
+In PowerShell or a terminal, replace the key path and PUBLIC_IP below. Verify the instance fingerprint before accepting it.
+
+```sh
+ssh -i "clauseiq.pem" -o ExitOnForwardFailure=yes -L 127.0.0.1:8001:127.0.0.1:8001 ubuntu@PUBLIC_IP
+```
+
+Run on the VM
 
 ```bash
-# Add the remote repository (replace YOUR_USERNAME with your GitHub username)
-git remote add origin https://github.com/YOUR_USERNAME/hackrx-6.0-llm-system.git
-
-# Push to GitHub
-git branch -M main
-git push -u origin main
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/aaditya3301/ClauseIQ.git
+cd ClauseIQ
+sudo bash deploy/install.sh
+curl -fsS http://127.0.0.1:8001/health
+sudo grep '^API_TOKEN=' /etc/clauseiq.env
 ```
 
-### **Step 3: Deploy to Vercel**
+Read the token privately before screen sharing. Copy only the value after the equals sign. Keep the SSH session open and visit http://127.0.0.1:8001 on the laptop. Use the same SSH command to reconnect later.
 
-1. **Go to [Vercel.com](https://vercel.com)** and sign in with GitHub
-2. **Click "New Project"**
-3. **Import your repository**: `hackrx-6.0-llm-system`
-4. **Framework Preset**: Select "Other"
-5. **Root Directory**: Leave as `./`
-6. **Build Command**: Leave empty
-7. **Output Directory**: Leave empty
-8. **Install Command**: `pip install -r requirements-vercel.txt`
-9. **Click "Deploy"**
+## 3. Optional AI mode
 
-### **Step 4: Configure Environment Variables**
-
-After deployment, go to your Vercel project settings:
-
-1. **Go to Project Settings** → **Environment Variables**
-2. **Add these variables**:
-
-```
-OPENAI_API_KEY = your_openai_api_key_here
-
-PINECONE_API_KEY = your_pinecone_api_key_here
-
-PINECONE_ENVIRONMENT = gcp-starter
-
-API_TOKEN = your_generated_api_token
-```
-
-3. **Click "Save"**
-4. **Redeploy** the project
-
-### **Step 5: Test Your Deployed API**
-
-Your API will be available at: `https://your-project-name.vercel.app`
-
-Test it with:
+Run `sudoedit /etc/clauseiq.env`. Preserve API_TOKEN and add OPENAI_API_KEY as a separate KEY=value line. Optionally set OPENAI_MODEL (default gpt-4.1-mini). The project must have access to the chat model and text-embedding-3-small. Do not put provider credentials in the browser or in Git.
 
 ```bash
-curl -X POST "https://your-project-name.vercel.app/hackrx/run" \
-  -H "Authorization: Bearer $API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "documents": "https://hackrx.blob.core.windows.net/assets/policy.pdf?sv=2023-01-03&st=2025-07-04T09%3A11%3A24Z&se=2027-07-05T09%3A11%3A00Z&sr=b&sp=r&sig=N4a9OU0w0QXO6AOIBiu4bpl7AXvEZogeT%2FjUHNO7HzQ%3D",
-    "questions": [
-      "What is the grace period for premium payment under the National Parivar Mediclaim Plus Policy?"
-    ]
-  }'
+sudo systemctl restart clauseiq
+curl -fsS http://127.0.0.1:8001/health
 ```
 
-### **Step 6: Submit to Hackathon**
+Confirm mode is ai and submit a short non-sensitive sample to check both provider calls. A 502 may indicate a network, model, key or quota problem. Remove OPENAI_API_KEY and restart to return to local search.
 
-1. **Copy your Vercel URL**: `https://your-project-name.vercel.app`
-2. **Go to HackRx 6.0 platform**
-3. **Submit your webhook URL**: `https://your-project-name.vercel.app/hackrx/run`
-4. **Add description**: "FastAPI + GPT-4 + Pinecone vector search with RAG"
-5. **Click "Run" to test**
+## 4. Operate
 
-## 🔧 **Troubleshooting**
+```bash
+sudo systemctl status clauseiq --no-pager
+sudo journalctl -u clauseiq -n 50 --no-pager
+# Upgrade from the checkout after reviewing changes
+git pull --ff-only
+sudo bash deploy/install.sh
+```
 
-### **If Vercel deployment fails:**
+The installer builds a new environment, tests it and preserves the secrets file. If the new service fails readiness, the installer attempts to restore the previous code. For manual code rollback after a successful upgrade run
 
-1. **Check build logs** in Vercel dashboard
-2. **Verify requirements-vercel.txt** has all dependencies
-3. **Make sure api/simple.py** is in the correct location
-4. **Check environment variables** are set correctly
+```bash
+test -d /opt/clauseiq/previous && sudo ln -sfn "$(readlink /opt/clauseiq/previous)" /opt/clauseiq/current && sudo systemctl restart clauseiq
+```
 
-### **If API returns errors:**
+Keep the prior unit file if changing systemd settings. Review older release folders periodically to manage disk space. Rotate credentials with sudoedit and restart the service. Stop or terminate unused instances and review remaining storage and IP resources.
 
-1. **Check Vercel function logs**
-2. **Verify API keys** are correct
-3. **Test locally first** to ensure code works
-
-### **Common Issues:**
-
-- **Port issues**: Vercel handles this automatically
-- **Import errors**: Make sure all dependencies are in requirements-vercel.txt
-- **Timeout errors**: Vercel has a 30-second timeout limit (configured)
-- **Size issues**: Using simplified version to avoid bundle size limits
-
-## 📊 **Performance Optimization**
-
-For better performance on Vercel:
-
-1. **Use async functions** (already implemented)
-2. **Simplified dependencies** (using requirements-vercel.txt)
-3. **Mock responses** for demonstration (can be enhanced later)
-4. **Optimized for serverless** environment
-
-## 🎯 **Final Checklist**
-
-- [ ] GitHub repository created and pushed
-- [ ] Vercel project deployed
-- [ ] Environment variables configured
-- [ ] API tested and working
-- [ ] Webhook URL submitted to HackRx platform
-- [ ] Test submission completed successfully
-
-## 🏆 **You're Ready to Win!**
-
-Your solution includes:
-- ✅ **FastAPI backend** with proper authentication
-- ✅ **Vercel-optimized deployment** (simplified for serverless)
-- ✅ **Mock responses** for demonstration
-- ✅ **Production-ready structure** 
-- ✅ **Proper error handling**
-- ✅ **CORS enabled** for web access
-
-**Good luck with the hackathon! 🚀** 
+This is a single-user setup. Before public exposure, add HTTPS, per-user access, rate and spending limits, isolated document processing and egress controls. Leave document downloads disabled unless you control the allowed servers. Disable request URL logging on proxies because upload URLs include the question and filename.

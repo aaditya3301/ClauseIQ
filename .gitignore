@@ -52,4 +52,9 @@ Thumbs.db
 *.model
 
 # Cache
-.cache/ 
+.cache/
+.env.*
+!.env.example
+*.pem
+
+.venv/

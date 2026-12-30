@@ -1,37 +1,10 @@
 import os
+
 from dotenv import load_dotenv
-from pydantic_settings import BaseSettings
 
 load_dotenv()
-
-class Settings(BaseSettings):
-    # OpenAI Configuration
-    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
-    openai_model: str = "gpt-4"
-    openai_temperature: float = 0.1
-    openai_max_tokens: int = 1000
-    
-    # Pinecone Configuration
-    pinecone_api_key: str = os.getenv("PINECONE_API_KEY", "")
-    pinecone_environment: str = os.getenv("PINECONE_ENVIRONMENT", "gcp-starter")
-    pinecone_index_name: str = "hackrx-documents"
-    
-    # Document Processing
-    chunk_size: int = 1000
-    chunk_overlap: int = 200
-    max_chunks: int = 100
-    
-    # Vector Search
-    top_k_results: int = 5
-    similarity_threshold: float = 0.7
-    
-    # API Configuration
-    api_token: str = os.getenv("API_TOKEN", "")
-    
-    # Logging
-    log_level: str = "INFO"
-    
-    class Config:
-        env_file = ".env"
-
-settings = Settings() 
+TOKEN = os.getenv("API_TOKEN", "").strip()
+KEY = os.getenv("OPENAI_API_KEY", "").strip()
+MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
+HOSTS = {h.strip().lower() for h in os.getenv("DOCUMENT_HOSTS", "").split(",") if h.strip()}
+LIMIT = 5 * 1024 * 1024

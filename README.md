@@ -1,101 +1,45 @@
 # ClauseIQ
 
-An LLM-powered document query system. It processes large documents, retrieves relevant clauses, and generates accurate answers for insurance, legal, HR, and compliance use cases.
+Search a document, ask questions and check the original passages. The browser interface and JSON API run together in one Python process. Supports text-based PDFs, DOCX (including tables), UTF-8 text and HTML.
 
-## Features
+[Install on Ubuntu or Amazon EC2](DEPLOYMENT_GUIDE.md)
 
-* PDF and DOCX document processing
-* Semantic search using embeddings
-* Context-aware answers using OpenAI
-* Clause-level source traceability
-* Pinecone vector database with in-memory fallback
-* FastAPI-based scalable backend
+## Choose a mode
 
-## Tech Stack
+- **Local search** runs without a provider key. Word overlap weighted by document frequency ranks passages. The first result is a verbatim excerpt. No generated answers or external vector database.
+- **AI answers** requires OPENAI_API_KEY. ClauseIQ sends all document passages and questions to OpenAI for embeddings, combines semantic similarity with keyword matches and sends the top five passages to the chat model. Each submission repeats this work and can incur API charges. Only use documents approved for this processing.
 
-* **Backend:** FastAPI
-* **LLM:** OpenAI GPT
-* **Embeddings:** Sentence Transformers
-* **Vector Database:** Pinecone
-* **Document Processing:** PyPDF2, python-docx
+Passages stay separate per request. There is no application database. The retrieval score measures similarity, not correctness. Review the cited source text, especially for consequential decisions. Scanned PDFs require OCR first.
 
-## Setup
+## Local start
 
-### 1. Clone the repository
+Use Python 3.12. From a Bash shell in the repository run
 
 ```bash
-git clone https://github.com/aaditya3301/ClauseIQ.git
-cd ClauseIQ
-```
-
-### 2. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Configure environment variables
-
-Create a `.env` file:
-
-```env
-OPENAI_API_KEY=your_openai_api_key
-PINECONE_API_KEY=your_pinecone_api_key
-PINECONE_ENVIRONMENT=gcp-starter
-API_TOKEN=your_generated_api_token
-```
-
-Pinecone is optional. The system uses in-memory storage if it is not configured. Generate your own API token, set it in the environment, and keep credentials out of Git.
-
-### 4. Run the application
-
-```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+export API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+printf '%s\n' "$API_TOKEN"  # private terminal only
 python main.py
 ```
 
-API URL:
+Open http://127.0.0.1:8001 and enter the generated token. For a persistent configuration copy .env.example to .env and set a long random API_TOKEN there instead of exporting it. Keep secrets out of version control. Restart after changes.
 
-```text
-http://localhost:8001
-```
+Try a TXT file containing “Either party may terminate with 30 days of written notice.” Ask “How many days of notice are required?” Expand the result to inspect the passage.
 
-## API Endpoint
+## API v2
 
-```http
-POST /hackrx/run
-```
-
-## Example Request
+GET /health reports token configuration and mode. It does not check provider billing or availability. GET /docs lists routes. Both POST routes require a bearer token.
 
 ```bash
-curl -X POST "http://localhost:8001/hackrx/run" \
-  -H "Authorization: Bearer $API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "documents": "https://example.com/policy.pdf",
-    "questions": [
-      "What is the grace period for premium payment?",
-      "What is the waiting period for pre-existing diseases?"
-    ]
-  }'
+curl --fail-with-body -H "Authorization: Bearer $API_TOKEN" \
+  --data-binary @terms.pdf -H "Content-Type: application/pdf" \
+  'http://127.0.0.1:8001/api/v1/upload?filename=terms.pdf&question=What%20notice%20is%20required'
 ```
 
-## Architecture
+POST /api/v1/query accepts JSON with a single HTTPS URL in "documents" and a list of 1–10 strings in "questions". Set DOCUMENT_HOSTS to a comma-separated list of exact trusted hostnames you control to enable URL retrieval. Redirects are disabled. Uploads work with the default empty list.
 
-```text
-Document
-   ↓
-Text Extraction
-   ↓
-Chunking and Embeddings
-   ↓
-Vector Search
-   ↓
-LLM Response
-```
+Responses contain mode, answers, processing_time in seconds, relevance_scores and sources grouped by question. Each source includes a location and text. Migrate old clients to these routes and fields. Earlier routes and shared indexes are retired.
 
-Recommended production command:
-
-```bash
-uvicorn main:app --host 0.0.0.0 --port $PORT
-```
+Limits per request include 5 MiB per file, 200 PDF pages, 300 passages and 500 characters per question. Only use trusted files. Run tests with `python -m unittest -v`. Provider tests use simulated responses.

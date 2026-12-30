@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClauseIQ · Document search</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:0 5%;max-width:1200px;background:#f7f8f5;color:#142f30;font:16px/1.55 system-ui}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:24px 0;border-bottom:1px solid #d8ded9}
+strong{font: bold 27px Georgia;letter-spacing:-1px}strong span,a{color:#097569}
+small,footer,p{color:#506566;font-size:14px}h1{font:normal clamp(36px,5vw,60px)/1.12 Georgia;letter-spacing:-1px;margin:48px 0 14px}
+main{display:grid;grid-template-columns:1fr 1.2fr;gap:22px;margin:32px 0}form,article{background:white;padding:28px;border:1px solid #d8ded9;border-radius:14px;min-width:0}
+label,h2{font-weight:600;font-size:15px;display:block;margin:0 0 9px}
+input,textarea,button{display:block;border:1px solid #cbd6d3;border-radius:8px;width:100%;font:inherit;padding:12px;background:white;color:inherit}
+input,textarea{margin-bottom:20px;font-size:15px}textarea{resize:vertical}button{background:#08685f;color:white;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6}article{overflow-wrap:anywhere}#answer{white-space:pre-wrap;margin:20px 0}summary{cursor:pointer;color:#08685f;font-weight:600}details{border-top:1px solid #ddd;padding:14px 0}
+footer{border-top:1px solid #d8ded9;border-bottom:none}#mode{font-size:13px;color:#08685f}
+@media(max-width:720px){main{grid-template-columns:1fr}article,form{padding:18px}h1{margin-top:24px}}
+</style>
+<header><strong>Clause<span>IQ</span></strong><span id="mode">Checking service…</span></header>
+<h1>Ask a document.</h1>
+<p id="notice">Choose a document and enter a question to find supporting passages.</p>
+<main>
+<form id="search">
+<label for="token">Access token</label><input type="password" id="token" required autocomplete="off" placeholder="Enter your private token">
+<label for="file">Document · up to 5 MiB</label><input type="file" id="file" accept=".pdf,.docx,.txt,.html,.htm" required>
+<label for="question">Your question</label><textarea id="question" rows="3" required maxlength="500" placeholder="How much notice is required for cancellation?"></textarea>
+<button id="submitButton" disabled>Search document →</button>
+</form>
+<article aria-live="polite"><h2 id="heading">Results</h2><div id="answer">Your results will appear here.</div><div id="sources"></div></article>
+</main>
+<footer>Check the original wording before making decisions.<a href="/docs">API docs</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+let mode;
+async function check(){
+ const r=await fetch('/health');const info=await r.json();
+ if(info.status!=='ready')throw Error('Service requires configuration.');
+ el('mode').textContent=info.mode==='ai'?'AI answers':'Local search';
+ el('notice').textContent=info.mode==='ai'?'Document text and questions are sent to OpenAI. Use only approved documents.':'Search runs on this server. Results are original excerpts ranked by matching words.';
+ if(mode&&mode!==info.mode){mode=info.mode;throw Error('Service mode changed. Review the privacy notice before continuing.')}
+ mode=info.mode;
+}
+check().then(()=>el('submitButton').disabled=false).catch(e=>el('mode').textContent=e.message);
+el('search').onsubmit=async e=>{
+ e.preventDefault();el('submitButton').disabled=true;el('sources').replaceChildren();
+ el('answer').textContent='Searching…';
+ try{
+ await check();
+ const file=el('file').files[0];
+ if(file.size>5242880)throw Error('File exceeds 5 MiB.');
+ const params=new URLSearchParams({filename:file.name,question:el('question').value.trim()});
+ const r=await fetch('/api/v1/upload?'+params,{method:'POST',body:file,headers:{Authorization:'Bearer '+el('token').value.trim()}});
+ const data=await r.json();
+ if(!r.ok)throw Error(typeof data.detail==='string'?data.detail:'Check your question and document.');
+ el('heading').textContent=data.mode==='ai'?'AI answer':'Top passage';
+ el('answer').textContent=data.answers[0];
+ data.sources[0].forEach((s,i)=>{
+ const d=document.createElement('details'),title=document.createElement('summary'),p=document.createElement('p');
+ title.textContent=s.location;p.textContent=s.text;d.append(title,p);el('sources').append(d);
+ });
+ }catch(err){el('heading').textContent='Unable to search';el('answer').textContent=err.message}
+ finally{el('submitButton').disabled=false}
+};
+</script>
+</html>
